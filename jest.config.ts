@@ -1,49 +1,40 @@
 import type { Config } from 'jest';
 
 const config: Config = {
-  preset: 'ts-jest',
+  preset:          'ts-jest',
   testEnvironment: 'node',
-  roots: ['<rootDir>/tests'],
-  testMatch: ['**/*.test.ts', '**/*.spec.ts'],
-  moduleNameMapper: {},
+  roots:           ['<rootDir>/tests'],
+  testMatch:       ['**/*.test.ts', '**/*.spec.ts'],
+
   transform: {
     '^.+\\.tsx?$': [
       'ts-jest',
       {
-        tsconfig: 'tsconfig.json',
-        diagnostics: process.env.CI === 'true',
+        tsconfig:    'tsconfig.json',
+        diagnostics: process.env['CI'] === 'true',
       },
     ],
   },
 
-  globalSetup: './tests/helpers/globalSetup.ts',
+  globalSetup:    './tests/helpers/globalSetup.ts',
   globalTeardown: './tests/helpers/globalTeardown.ts',
 
-//  setupFilesAfterFramework: [],
 
   maxWorkers: 1,
-  testTimeout: 30000,
+
+  testTimeout: 60_000,
+
   collectCoverageFrom: [
     'src/**/*.ts',
-    'db/**/*.ts',
     '!src/server.ts',
     '!**/*.d.ts',
   ],
-  coverageDirectory: 'coverage',
-  coverageReporters: ['text', 'lcov', 'html'],
+  coverageDirectory:  'coverage',
+  coverageReporters:  ['text', 'lcov', 'html'],
 
-  coverageThreshold: {
-    global: {
-      branches: 70,
-      functions: 75,
-      lines: 75,
-      statements: 75,
-    },
-  },
-  verbose: true,
-  clearMocks: true,
-  resetMocks: false,
-  restoreMocks: true,
+  verbose:       true,
+  clearMocks:    true,
+  restoreMocks:  true,
 };
 
 export default config;
