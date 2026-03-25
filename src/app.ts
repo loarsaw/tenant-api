@@ -8,7 +8,7 @@ import { env } from './config/env';
 
 import apiKeysRouter from './modules/apiKeys/apiKeys.router';
 import usersRouter   from './modules/users/users.router';
-
+import auditRouter   from './modules/audit/audit.router';
 
 export function createApp(): Application {
   const app = express();
@@ -37,6 +37,8 @@ export function createApp(): Application {
 
   app.use('/users',    usersRouter);
   app.use('/api-keys', apiKeysRouter);
+  app.use('/audit',    auditRouter);
+
 
 
   app.use((_req: Request, res: Response) => {

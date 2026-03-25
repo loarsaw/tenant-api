@@ -26,7 +26,7 @@ export async function inviteUser(req: Request, res: Response): Promise<void> {
     invitedBy:   req.currentUser.id,
     inviterName: req.currentUser.name,
     tenantName:  req.tenant.name,
-  });
+  } , req);
   res.status(201).json({ data: user });
 }
 
@@ -37,12 +37,13 @@ export async function changeRole(req: Request, res: Response): Promise<void> {
     res.status(400).json({ error: { code: 'BAD_REQUEST', message: 'role must be "owner" or "member"' } });
     return;
   }
-  const result = await usersService.changeUserRole(userId, req.tenant.id, role as 'owner' | 'member', req.currentUser.id);
+  const result = await usersService.changeUserRole(userId, req.tenant.id, role as 'owner' | 'member', req.currentUser.id , req);
   res.status(200).json({ data: result.updated });
 }
 
 export async function deactivateUser(req: Request, res: Response): Promise<void> {
   const { userId } = req.params as { userId: string };
-  const result = await usersService.deactivateTenantUser(userId, req.tenant.id, req.currentUser.id);
+  console.log(req, "as")
+  const result = await usersService.deactivateTenantUser(userId, req.tenant.id, req.currentUser.id , req);
   res.status(200).json({ data: result.updated });
 }
