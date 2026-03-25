@@ -1,4 +1,3 @@
-
 import 'express-async-errors';
 import express, { Application, Request, Response, NextFunction } from 'express';
 import helmet from 'helmet';
@@ -7,12 +6,14 @@ import cors from 'cors';
 import { errorHandler } from './middleware/errorHandler';
 import { env } from './config/env';
 
+import apiKeysRouter from './modules/apiKeys/apiKeys.router';
+import usersRouter   from './modules/users/users.router';
+
 
 export function createApp(): Application {
   const app = express();
 
   app.use(helmet());
-
   app.use(
     cors({
       origin:  env.NODE_ENV === 'production' ? false : '*',
@@ -33,6 +34,10 @@ export function createApp(): Application {
   app.get('/ping', (_req: Request, res: Response) => {
     res.status(200).json({ ok: true });
   });
+
+  app.use('/users',    usersRouter);
+  app.use('/api-keys', apiKeysRouter);
+
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({
