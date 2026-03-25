@@ -1,5 +1,5 @@
 import { Queue } from 'bullmq';
-import redis from '../config/redis';
+import { env } from '../config/env';           
 
 export type EmailJobType = 'userInvited' | 'apiKeyRotated' | 'rateLimitWarning';
 
@@ -10,8 +10,19 @@ export interface EmailJobPayload {
   payload:   Record<string, unknown>;
 }
 
+
+function getRedisBullMQConnection() {
+  const url = new URL(env.REDIS_URL);
+  return {
+    host:     url.hostname,
+    port:     parseInt(url.port || '6379', 10),
+    password: url.password || undefined,
+    db:       url.pathname ? parseInt(url.pathname.slice(1) || '0', 10) : 0,
+  };
+}
+
 export const emailQueue = new Queue<EmailJobPayload>('email', {
-  connection: redis,
+  connection: getRedisBullMQConnection(),      
   defaultJobOptions: {
     attempts: 3,
     backoff: {

@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { Worker, Job } from 'bullmq';
-import redis from '../config/redis';
+import { env } from '../config/env';           
 import { sendMail } from '../email/mailer';
 import { resolveTemplate } from '../email/templates';
 import {
@@ -15,15 +15,22 @@ import type { EmailJobPayload } from './emailQueue';
 const MAX_ATTEMPTS = 3;
 
 
-
-
+function getRedisBullMQConnection() {
+  const url = new URL(env.REDIS_URL);
+  return {
+    host:     url.hostname,
+    port:     parseInt(url.port || '6379', 10),
+    password: url.password || undefined,
+    db:       url.pathname ? parseInt(url.pathname.slice(1) || '0', 10) : 0,
+  };
+}
 
 const worker = new Worker<EmailJobPayload>(
   'email',
 
   async (job: Job<EmailJobPayload>) => {
     const { type, tenantId, recipient, payload } = job.data;
-    const jobId        = job.id ?? `unknown-${Date.now()}`;
+    const jobId         = job.id ?? `unknown-${Date.now()}`;
     const attemptNumber = (job.attemptsMade ?? 0) + 1;
 
     console.log(
@@ -31,8 +38,6 @@ const worker = new Worker<EmailJobPayload>(
       `attempt=${attemptNumber}/${MAX_ATTEMPTS} | to=${recipient}`
     );
 
-    
-    
     const template = resolveTemplate(type, payload);
 
     await createDeliveryLog({
@@ -43,7 +48,6 @@ const worker = new Worker<EmailJobPayload>(
       subject:  template.subject,
     });
 
-    
     const result = await sendMail({
       to:      recipient,
       subject: template.subject,
@@ -51,7 +55,6 @@ const worker = new Worker<EmailJobPayload>(
       text:    template.text,
     });
 
-    
     await markDelivered({
       jobId,
       previewUrl:   result.previewUrl,
@@ -65,14 +68,10 @@ const worker = new Worker<EmailJobPayload>(
   },
 
   {
-    connection: redis,
-    concurrency: 5,   
+    connection:  getRedisBullMQConnection(), 
+    concurrency: 5,
   }
 );
-
-
-
-
 
 worker.on('failed', async (job: Job<EmailJobPayload> | undefined, err: Error) => {
   if (!job) return;
@@ -84,7 +83,6 @@ worker.on('failed', async (job: Job<EmailJobPayload> | undefined, err: Error) =>
     `[emailWorker] Job ${jobId} failed (attempt ${attemptsMade}/${MAX_ATTEMPTS}): ${err.message}`
   );
 
-  
   await markFailed({
     jobId,
     error:        err.message,
@@ -93,7 +91,6 @@ worker.on('failed', async (job: Job<EmailJobPayload> | undefined, err: Error) =>
     console.error('[emailWorker] Failed to update delivery log:', logErr.message)
   );
 
-  
   if (attemptsMade >= MAX_ATTEMPTS) {
     console.error(`[emailWorker] Job ${jobId} exhausted all retries → dead letter queue`);
 
@@ -123,14 +120,9 @@ worker.on('error', (err: Error) => {
   console.error('[emailWorker] Worker error:', err.message);
 });
 
-
-
-
-
 async function shutdown(signal: string): Promise<void> {
-  console.log(`\n[emailWorker] ${signal} received — draining queue and shutting down`);
+  console.log(`\n[emailWorker] ${signal} received — shutting down`);
   await worker.close();
-  await redis.quit();
   console.log('[emailWorker] Shutdown complete');
   process.exit(0);
 }
